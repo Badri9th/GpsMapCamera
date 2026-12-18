@@ -1,0 +1,8 @@
+{
+  "versionCode": 1,
+  "versionName": "1.0.0",
+  "apkUrl": "https://github.com/Badri9th/GpsMapCamera/releases/latest/download/GpsMapCamera-release.apk",
+  "releaseNotes": "Initial signed release with live GPS photo/video stamping, device hardware camera specs detection, offline maps, PDF/KML field reports, and in-app GitHub auto-updates.",
+  "mandatory": false,
+  "publishedAt": "2026-12-18"
+}

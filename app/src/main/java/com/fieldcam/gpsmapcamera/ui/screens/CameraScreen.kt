@@ -110,6 +110,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
@@ -149,6 +150,8 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Observer
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import coil.compose.rememberAsyncImagePainter
+import com.fieldcam.gpsmapcamera.BuildConfig
+import com.fieldcam.gpsmapcamera.data.AppUpdateManager
 import com.fieldcam.gpsmapcamera.data.CameraCapabilitiesHelper
 import com.fieldcam.gpsmapcamera.model.CameraAspectRatio
 import com.fieldcam.gpsmapcamera.model.CameraFilter
@@ -204,6 +207,24 @@ fun CameraScreen(
   val qrText by viewModel.qrDetected.collectAsState()
   val showNoteDialog by viewModel.pendingPostCaptureNotePrompt.collectAsState()
   val quickShareUri by viewModel.pendingQuickShareUri.collectAsState()
+  val updateState by viewModel.updateState.collectAsState()
+
+  var pendingApkInstallFile by remember { mutableStateOf<File?>(null) }
+  val unknownAppsLauncher = rememberLauncherForActivityResult(
+    ActivityResultContracts.StartActivityForResult(),
+  ) {
+    val file = pendingApkInstallFile
+    if (file != null && file.exists() && AppUpdateManager.canInstallPackages(context)) {
+      pendingApkInstallFile = null
+      context.startActivity(AppUpdateManager.buildInstallApkIntent(context, file))
+    }
+  }
+
+  LaunchedEffect(settings.autoCheckUpdates) {
+    if (settings.autoCheckUpdates) {
+      viewModel.checkForUpdates(manual = false)
+    }
+  }
 
   val latestSettings by rememberUpdatedState(settings)
   val latestLiveLoc by rememberUpdatedState(liveLoc)
@@ -2004,6 +2025,68 @@ fun CameraScreen(
         },
         confirmButton = {
           TextButton(onClick = { showProfileDialog = false }) { Text("Close") }
+        },
+      )
+    }
+
+    val pendingUpdate = updateState.availableUpdate
+    if (updateState.showStartupDialog && pendingUpdate != null) {
+      AlertDialog(
+        onDismissRequest = { if (!pendingUpdate.mandatory && !updateState.downloading) viewModel.dismissUpdatePopup() },
+        title = { Text("Update Available • v${pendingUpdate.versionName}") },
+        text = {
+          Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+              "Installed: v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE}) → Latest: v${pendingUpdate.versionName} (Build ${pendingUpdate.versionCode})",
+              fontSize = 12.sp,
+              fontWeight = FontWeight.SemiBold,
+            )
+            if (pendingUpdate.releaseNotes.isNotBlank()) {
+              Text(pendingUpdate.releaseNotes, fontSize = 13.sp)
+            }
+            if (updateState.downloading) {
+              val mbDone = String.format(Locale.US, "%.1f MB", updateState.downloadedBytes / (1024f * 1024f))
+              val mbTot = if (updateState.totalBytes > 0) {
+                String.format(Locale.US, " / %.1f MB", updateState.totalBytes / (1024f * 1024f))
+              } else ""
+              LinearProgressIndicator(
+                progress = { (updateState.downloadProgress / 100f).coerceIn(0f, 1f) },
+                modifier = Modifier.fillMaxWidth(),
+              )
+              Text("Downloading ${updateState.downloadProgress}% ($mbDone$mbTot)", fontSize = 12.sp)
+            }
+            updateState.errorMessage?.let { err ->
+              Text(err, color = Color(0xFFDC2626), fontSize = 12.sp)
+            }
+          }
+        },
+        dismissButton = {
+          if (!pendingUpdate.mandatory && !updateState.downloading) {
+            TextButton(onClick = { viewModel.dismissUpdatePopup() }) { Text("Later") }
+          }
+        },
+        confirmButton = {
+          Button(
+            enabled = !updateState.downloading,
+            onClick = {
+              viewModel.downloadAndInstallUpdate { apkFile ->
+                if (AppUpdateManager.canInstallPackages(context)) {
+                  context.startActivity(AppUpdateManager.buildInstallApkIntent(context, apkFile))
+                } else {
+                  pendingApkInstallFile = apkFile
+                  unknownAppsLauncher.launch(AppUpdateManager.buildUnknownSourcesSettingsIntent(context))
+                }
+              }
+            },
+          ) {
+            Text(
+              when {
+                updateState.downloading -> "Downloading…"
+                updateState.downloadedApkPath != null -> "Install Now"
+                else -> "Download & Install"
+              }
+            )
+          }
         },
       )
     }

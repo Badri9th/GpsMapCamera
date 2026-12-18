@@ -14,13 +14,15 @@ local.properties
 .cxx/
 .externalNativeBuild/
 
-# Android packaged binaries & keys
+# Android packaged binaries & signing keys
 *.apk
 *.ap_
 *.aab
 *.dex
 *.jks
 *.keystore
+keystore/
+keystore.properties
 
 # Logs & OS files
 *.log

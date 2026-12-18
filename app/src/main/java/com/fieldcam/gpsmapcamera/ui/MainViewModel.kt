@@ -5,6 +5,9 @@ import android.graphics.Bitmap
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.fieldcam.gpsmapcamera.BuildConfig
+import com.fieldcam.gpsmapcamera.data.AppUpdateManager
+import com.fieldcam.gpsmapcamera.data.AppVersionManifest
 import com.fieldcam.gpsmapcamera.data.BackupCrypto
 import com.fieldcam.gpsmapcamera.data.CoordinateConverter
 import com.fieldcam.gpsmapcamera.data.DeleteBatchResult
@@ -39,6 +42,19 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.io.File
+
+data class UpdateUiState(
+  val checking: Boolean = false,
+  val downloading: Boolean = false,
+  val downloadProgress: Int = 0,
+  val downloadedBytes: Long = 0L,
+  val totalBytes: Long = 0L,
+  val availableUpdate: AppVersionManifest? = null,
+  val downloadedApkPath: String? = null,
+  val showStartupDialog: Boolean = false,
+  val statusText: String = "Installed v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})",
+  val errorMessage: String? = null,
+)
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
   val settingsRepo = SettingsRepository(application)
@@ -87,6 +103,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
   private val _pendingQuickShareUri = MutableStateFlow<Uri?>(null)
   val pendingQuickShareUri: StateFlow<Uri?> = _pendingQuickShareUri.asStateFlow()
+
+  private val _updateState = MutableStateFlow(UpdateUiState())
+  val updateState: StateFlow<UpdateUiState> = _updateState.asStateFlow()
+
+  private var hasAutoCheckedUpdates = false
+  private var dismissedUpdateVersionCode = -1
 
   private var lastMapLat = 0.0
   private var lastMapLng = 0.0
@@ -393,4 +415,100 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     includeRoute,
     includeAddrTime,
   )
+
+  fun checkForUpdates(manual: Boolean = false) {
+    if (!manual && hasAutoCheckedUpdates) return
+    if (_updateState.value.checking || _updateState.value.downloading) return
+    hasAutoCheckedUpdates = true
+
+    viewModelScope.launch {
+      _updateState.value = _updateState.value.copy(
+        checking = true,
+        errorMessage = null,
+        statusText = "Checking for updates…",
+      )
+      val res = AppUpdateManager.checkForUpdate(BuildConfig.VERSION_CODE)
+      val manifest = res.manifest
+      if (res.updateAvailable && manifest != null) {
+        val shouldPopup = if (manual) false else manifest.versionCode != dismissedUpdateVersionCode
+        _updateState.value = _updateState.value.copy(
+          checking = false,
+          availableUpdate = manifest,
+          showStartupDialog = shouldPopup,
+          statusText = "Update available: v${manifest.versionName} (Build ${manifest.versionCode})",
+          errorMessage = null,
+        )
+      } else if (res.errorMessage != null) {
+        _updateState.value = _updateState.value.copy(
+          checking = false,
+          errorMessage = res.errorMessage,
+          statusText = if (manual) "Check failed: ${res.errorMessage}" else "Installed v${BuildConfig.VERSION_NAME}",
+        )
+      } else {
+        _updateState.value = _updateState.value.copy(
+          checking = false,
+          availableUpdate = null,
+          showStartupDialog = false,
+          errorMessage = null,
+          statusText = "Up to date (v${BuildConfig.VERSION_NAME})",
+        )
+        if (manual) {
+          _statusBanner.value = "App is up to date (v${BuildConfig.VERSION_NAME})"
+        }
+      }
+    }
+  }
+
+  fun dismissUpdatePopup() {
+    dismissedUpdateVersionCode = _updateState.value.availableUpdate?.versionCode ?: -1
+    _updateState.value = _updateState.value.copy(showStartupDialog = false)
+  }
+
+  fun downloadAndInstallUpdate(onReadyToInstall: (File) -> Unit) {
+    val manifest = _updateState.value.availableUpdate ?: return
+    if (_updateState.value.downloading) return
+
+    val existing = _updateState.value.downloadedApkPath?.let(::File)?.takeIf { it.exists() && it.length() > 1_000_000L }
+    if (existing != null) {
+      onReadyToInstall(existing)
+      return
+    }
+
+    viewModelScope.launch {
+      _updateState.value = _updateState.value.copy(
+        downloading = true,
+        downloadProgress = 0,
+        downloadedBytes = 0L,
+        totalBytes = 0L,
+        errorMessage = null,
+        statusText = "Downloading v${manifest.versionName}…",
+      )
+      val res = AppUpdateManager.downloadApk(
+        context = getApplication(),
+        apkUrl = manifest.apkUrl,
+      ) { pct, dlBytes, totalBytes ->
+        _updateState.value = _updateState.value.copy(
+          downloadProgress = pct,
+          downloadedBytes = dlBytes,
+          totalBytes = totalBytes,
+        )
+      }
+      res.onSuccess { file ->
+        _updateState.value = _updateState.value.copy(
+          downloading = false,
+          downloadProgress = 100,
+          downloadedApkPath = file.absolutePath,
+          statusText = "Ready to install v${manifest.versionName}",
+          errorMessage = null,
+        )
+        onReadyToInstall(file)
+      }.onFailure { err ->
+        _updateState.value = _updateState.value.copy(
+          downloading = false,
+          errorMessage = err.message ?: "Download failed",
+          statusText = "Download failed",
+        )
+      }
+    }
+  }
 }

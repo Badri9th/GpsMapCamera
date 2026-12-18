@@ -1,8 +1,19 @@
+import java.util.Properties
+
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.compose.compiler)
   alias(libs.plugins.kotlin.serialization)
 }
+
+val keystoreProps = Properties()
+val keystorePropsFile = rootProject.file("keystore.properties")
+if (keystorePropsFile.exists()) {
+  keystorePropsFile.inputStream().use { keystoreProps.load(it) }
+}
+
+val appVersionCode = project.findProperty("versionCode")?.toString()?.toIntOrNull() ?: 1
+val appVersionName = project.findProperty("versionName")?.toString()?.takeIf { it.isNotBlank() } ?: "1.0.0"
 
 android {
   namespace = "com.fieldcam.gpsmapcamera"
@@ -12,12 +23,29 @@ android {
     applicationId = "com.fieldcam.gpsmapcamera"
     minSdk = 29
     targetSdk = 35
-    versionCode = 1
-    versionName = "1.0.0"
+    versionCode = appVersionCode
+    versionName = appVersionName
+  }
+
+  signingConfigs {
+    val storePath = keystoreProps.getProperty("storeFile") ?: System.getenv("KEYSTORE_FILE")
+    val storePwd = keystoreProps.getProperty("storePassword") ?: System.getenv("KEYSTORE_PASSWORD")
+    val alias = keystoreProps.getProperty("keyAlias") ?: System.getenv("KEY_ALIAS")
+    val keyPwd = keystoreProps.getProperty("keyPassword") ?: System.getenv("KEY_PASSWORD")
+    val storeFileObj = storePath?.let { rootProject.file(it) }
+    if (storeFileObj != null && storeFileObj.exists() && !storePwd.isNullOrBlank() && !alias.isNullOrBlank() && !keyPwd.isNullOrBlank()) {
+      create("release") {
+        storeFile = storeFileObj
+        storePassword = storePwd
+        keyAlias = alias
+        keyPassword = keyPwd
+      }
+    }
   }
 
   buildTypes {
     release {
+      signingConfig = signingConfigs.findByName("release")
       isMinifyEnabled = false
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
     }

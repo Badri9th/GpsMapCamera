@@ -371,6 +371,7 @@ data class AppSettings(
   val showCameraLevel: Boolean = true,
   val qrScanEnabled: Boolean = false,
   val videoWithVoice: Boolean = true,
+  val autoCheckUpdates: Boolean = true,
   val selectedManualLocationId: String? = null,
   val activeProfileId: String? = null,
   val projectProfiles: List<ProjectProfile> = defaultProjectProfiles(),

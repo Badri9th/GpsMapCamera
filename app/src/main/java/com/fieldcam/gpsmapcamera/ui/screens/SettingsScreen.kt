@@ -1,5 +1,7 @@
 package com.fieldcam.gpsmapcamera.ui.screens
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -30,7 +32,9 @@ import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -39,6 +43,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -62,6 +67,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.fieldcam.gpsmapcamera.BuildConfig
+import com.fieldcam.gpsmapcamera.data.AppUpdateManager
 import com.fieldcam.gpsmapcamera.data.CameraCapabilitiesHelper
 import com.fieldcam.gpsmapcamera.data.DeviceCameraSpecs
 import com.fieldcam.gpsmapcamera.data.FileNameBuilder
@@ -73,6 +80,8 @@ import com.fieldcam.gpsmapcamera.model.TouchAction
 import com.fieldcam.gpsmapcamera.model.VideoQualityOption
 import com.fieldcam.gpsmapcamera.model.VolumeButtonAction
 import com.fieldcam.gpsmapcamera.ui.MainViewModel
+import java.io.File
+import java.util.Locale
 import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -85,6 +94,18 @@ fun SettingsScreen(
   val settings by viewModel.settings.collectAsState()
   val resolvedLoc by viewModel.resolvedLocation.collectAsState()
   val notes by viewModel.notes.collectAsState()
+  val updateState by viewModel.updateState.collectAsState()
+
+  var pendingApkInstallFile by remember { mutableStateOf<File?>(null) }
+  val unknownAppsLauncher = rememberLauncherForActivityResult(
+    ActivityResultContracts.StartActivityForResult(),
+  ) {
+    val file = pendingApkInstallFile
+    if (file != null && file.exists() && AppUpdateManager.canInstallPackages(context)) {
+      pendingApkInstallFile = null
+      context.startActivity(AppUpdateManager.buildInstallApkIntent(context, file))
+    }
+  }
 
   var inspectFrontLens by remember { mutableStateOf(false) }
   val cameraSpecs by produceState<DeviceCameraSpecs?>(initialValue = null, key1 = inspectFrontLens) {
@@ -102,6 +123,7 @@ fun SettingsScreen(
   var expandFileNaming by remember { mutableStateOf(false) }
   var expandNotePresets by remember { mutableStateOf(false) }
   var expandAppearanceGuide by remember { mutableStateOf(false) }
+  var expandAppUpdates by remember { mutableStateOf(updateState.availableUpdate != null) }
 
   Scaffold(
     topBar = {
@@ -601,6 +623,98 @@ fun SettingsScreen(
           Text("• Templates: Tap the stamp card or Templates icon to switch between 6 templates and customize 24+ fields.", style = MaterialTheme.typography.bodySmall)
           Text("• Geofenced Locations: Add saved locations with a radius (e.g. 100m). You can restrict them to In Range or allow anytime.", style = MaterialTheme.typography.bodySmall)
           Text("• Reports: Export branded PDF Photo Reports, side-by-side Before/After PDFs, or Word/Excel/CSV files.", style = MaterialTheme.typography.bodySmall)
+        }
+      }
+
+      // Group 7: App Updates & Version (GitHub version.json OTA)
+      item {
+        val updateAvailable = updateState.availableUpdate
+        SettingsGroupCard(
+          title = "App Updates & Version",
+          subtitle = if (updateAvailable != null) {
+            "New v${updateAvailable.versionName} available (Current: v${BuildConfig.VERSION_NAME})"
+          } else {
+            "Installed v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE}) • ${updateState.statusText}"
+          },
+          icon = Icons.Default.SystemUpdate,
+          expanded = expandAppUpdates,
+          onToggle = { expandAppUpdates = !expandAppUpdates },
+        ) {
+          Text(
+            "Current Version: v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})",
+            fontWeight = FontWeight.SemiBold,
+          )
+          Text(
+            "Checks GitHub releases (version.json) for signed in-app APK upgrades without uninstalling.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+          ToggleRow("Auto-Check Updates When Camera Opens", settings.autoCheckUpdates) { v ->
+            viewModel.updateSettings { it.copy(autoCheckUpdates = v) }
+          }
+
+          Card(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+              Text(updateState.statusText, fontWeight = FontWeight.Medium)
+              if (updateAvailable != null && updateAvailable.releaseNotes.isNotBlank()) {
+                Text(
+                  "What's New in v${updateAvailable.versionName}: ${updateAvailable.releaseNotes}",
+                  style = MaterialTheme.typography.bodySmall,
+                )
+              }
+              if (updateState.downloading) {
+                val mbDone = String.format(Locale.US, "%.1f MB", updateState.downloadedBytes / (1024f * 1024f))
+                val mbTot = if (updateState.totalBytes > 0) {
+                  String.format(Locale.US, " / %.1f MB", updateState.totalBytes / (1024f * 1024f))
+                } else ""
+                LinearProgressIndicator(
+                  progress = { (updateState.downloadProgress / 100f).coerceIn(0f, 1f) },
+                  modifier = Modifier.fillMaxWidth(),
+                )
+                Text("Downloading ${updateState.downloadProgress}% ($mbDone$mbTot)", style = MaterialTheme.typography.bodySmall)
+              }
+              updateState.errorMessage?.let { err ->
+                Text(err, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+              }
+            }
+          }
+
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+          ) {
+            OutlinedButton(
+              enabled = !updateState.checking && !updateState.downloading,
+              onClick = { viewModel.checkForUpdates(manual = true) },
+              modifier = Modifier.weight(1f),
+            ) {
+              Text(if (updateState.checking) "Checking…" else "Check Now")
+            }
+            if (updateAvailable != null) {
+              Button(
+                enabled = !updateState.downloading,
+                onClick = {
+                  viewModel.downloadAndInstallUpdate { apkFile ->
+                    if (AppUpdateManager.canInstallPackages(context)) {
+                      context.startActivity(AppUpdateManager.buildInstallApkIntent(context, apkFile))
+                    } else {
+                      pendingApkInstallFile = apkFile
+                      unknownAppsLauncher.launch(AppUpdateManager.buildUnknownSourcesSettingsIntent(context))
+                    }
+                  }
+                },
+                modifier = Modifier.weight(1f),
+              ) {
+                Text(
+                  when {
+                    updateState.downloading -> "Downloading…"
+                    updateState.downloadedApkPath != null -> "Install v${updateAvailable.versionName}"
+                    else -> "Download & Install"
+                  }
+                )
+              }
+            }
+          }
         }
       }
 
