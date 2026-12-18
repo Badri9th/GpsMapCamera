@@ -49,6 +49,7 @@ import androidx.camera.video.VideoRecordEvent
 import androidx.camera.view.PreviewView
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -1219,18 +1220,33 @@ fun CameraScreen(
           DropdownMenu(
             expanded = showAspectMenu,
             onDismissRequest = { showAspectMenu = false },
+            shape = RoundedCornerShape(16.dp),
+            containerColor = Color(0xFF0F172A),
+            tonalElevation = 8.dp,
+            shadowElevation = 12.dp,
+            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f)),
           ) {
             Row(
-              modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+              modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
               horizontalArrangement = Arrangement.spacedBy(8.dp),
               verticalAlignment = Alignment.CenterVertically,
             ) {
               CameraAspectRatio.entries.forEach { ar ->
                 val isCurrent = settings.aspectRatio == ar
-                Box(
+                val sub = when (ar) {
+                  CameraAspectRatio.RATIO_4_3 -> "Std"
+                  CameraAspectRatio.RATIO_16_9 -> "Wide"
+                  CameraAspectRatio.RATIO_1_1 -> "Sq"
+                }
+                Column(
                   modifier = Modifier
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(if (isCurrent) Color(0xFFFACC15) else Color(0xFF1E293B))
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(if (isCurrent) Color(0xFF38BDF8) else Color(0xFF1E293B))
+                    .border(
+                      width = 1.dp,
+                      color = if (isCurrent) Color(0xFFE0F2FE) else Color.White.copy(alpha = 0.10f),
+                      shape = RoundedCornerShape(12.dp),
+                    )
                     .clickable {
                       showAspectMenu = false
                       viewModel.updateSettings { cur ->
@@ -1250,14 +1266,20 @@ fun CameraScreen(
                         )
                       }
                     }
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                  contentAlignment = Alignment.Center,
+                    .padding(horizontal = 14.dp, vertical = 7.dp),
+                  horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                   Text(
                     text = ar.label,
-                    color = if (isCurrent) Color.Black else Color.White,
+                    color = if (isCurrent) Color(0xFF002538) else Color.White,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
+                  )
+                  Text(
+                    text = sub,
+                    color = if (isCurrent) Color(0xFF002538).copy(alpha = 0.78f) else Color.White.copy(alpha = 0.65f),
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Medium,
                   )
                 }
               }

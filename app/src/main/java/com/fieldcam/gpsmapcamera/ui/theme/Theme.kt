@@ -15,11 +15,18 @@ private val DarkPalette = darkColorScheme(
   onPrimaryContainer = Color(0xFFE0F2FE),
   secondary = Color(0xFF34D399),
   onSecondary = Color(0xFF022C22),
-  background = Color(0xFF0B1120),
-  surface = Color(0xFF111827),
+  background = Color(0xFF090E1A),
+  surface = Color(0xFF0F172A),
   surfaceVariant = Color(0xFF1E293B),
+  surfaceContainerLowest = Color(0xFF070B14),
+  surfaceContainerLow = Color(0xFF131C31),
+  surfaceContainer = Color(0xFF182238),
+  surfaceContainerHigh = Color(0xFF1E293B),
+  outline = Color(0xFF475569),
+  outlineVariant = Color(0xFF334155),
   onBackground = Color(0xFFF8FAFC),
   onSurface = Color(0xFFF8FAFC),
+  onSurfaceVariant = Color(0xFF94A3B8),
 )
 
 private val LightPalette = lightColorScheme(
@@ -29,11 +36,18 @@ private val LightPalette = lightColorScheme(
   onPrimaryContainer = Color(0xFF0C4A6E),
   secondary = Color(0xFF059669),
   onSecondary = Color.White,
-  background = Color(0xFFF8FAFC),
-  surface = Color.White,
+  background = Color(0xFFF1F5F9),
+  surface = Color(0xFFFFFFFF),
   surfaceVariant = Color(0xFFE2E8F0),
+  surfaceContainerLowest = Color(0xFFFFFFFF),
+  surfaceContainerLow = Color(0xFFFFFFFF),
+  surfaceContainer = Color(0xFFF8FAFC),
+  surfaceContainerHigh = Color(0xFFF1F5F9),
+  outline = Color(0xFF94A3B8),
+  outlineVariant = Color(0xFFCBD5E1),
   onBackground = Color(0xFF0F172A),
   onSurface = Color(0xFF0F172A),
+  onSurfaceVariant = Color(0xFF475569),
 )
 
 @Composable
