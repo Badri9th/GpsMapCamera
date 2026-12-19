@@ -159,7 +159,10 @@ object StampBitmapRenderer {
     // Normalize scale to the photo's short edge (1080p reference) so stamp size stays
     // identical across portrait/landscape and across phones with different sensor resolutions.
     val shortEdge = minOf(targetWidth, targetHeight).coerceAtLeast(360)
-    val scale = (shortEdge / 1080f) * config.effectiveScaleFactor
+    val longEdge = maxOf(targetWidth, targetHeight).coerceAtLeast(360)
+    // Gently soften scale on near-square (1:1) photos so the stamp card stays visually balanced.
+    val aspectDamp = if (shortEdge * 1.15f >= longEdge) 0.88f else 1f
+    val scale = (shortEdge / 1080f) * config.effectiveScaleFactor * aspectDamp
     val padFactor = config.stampPaddingPercent.coerceIn(30, 200) / 100f
     val lineFactor = config.stampLineSpacingPercent.coerceIn(50, 160) / 100f
     val marginFactor = config.stampMarginPercent.coerceIn(0, 150) / 100f

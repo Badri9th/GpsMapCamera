@@ -318,7 +318,7 @@ fun SettingsScreen(
               options = filteredResolutions,
               optionLabel = { it.label },
               optionDetail = { opt ->
-                if (opt.key == "AUTO") "Automatic square-pixel framing" else "Aspect ${opt.detail}"
+                if (opt.key == "AUTO") "Default • Best camera hardware capacity" else "Aspect ${opt.detail}"
               },
               isSelected = { it.key == selectedResOption.key },
               onSelect = { chosen ->

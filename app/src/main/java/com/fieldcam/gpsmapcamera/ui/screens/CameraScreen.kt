@@ -656,6 +656,7 @@ fun CameraScreen(
     hasCameraPerm,
     isFrontCamera,
     isVideoMode,
+    settings.aspectRatio,
     settings.videoQuality,
     settings.videoFps,
     settings.backPhotoResolutionKey,
@@ -706,12 +707,18 @@ fun CameraScreen(
           )
           .build()
       } else {
+        val autoAspectStrategy = if (settings.aspectRatio == CameraAspectRatio.RATIO_16_9) {
+          AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY
+        } else {
+          AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY
+        }
         ResolutionSelector.Builder()
-          .setAspectRatioStrategy(AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY)
+          .setAspectRatioStrategy(autoAspectStrategy)
+          .setAllowedResolutionMode(ResolutionSelector.PREFER_HIGHER_RESOLUTION_OVER_CAPTURE_RATE)
           .setResolutionStrategy(
             ResolutionStrategy(
-              Size(3840, 2160),
-              ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER,
+              Size(8192, 6144),
+              ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER,
             )
           )
           .build()
@@ -1668,32 +1675,12 @@ fun CameraScreen(
         }
       }
 
-      // Quick Tools Bar: Add GPS Stamp (Photos & Videos) | Profile | Reports
+      // Quick Tools Bar: Profile | Reports
       Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 3.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
       ) {
-        Row(
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.Center,
-          modifier = Modifier
-            .weight(1.25f)
-            .clip(RoundedCornerShape(10.dp))
-            .background(Color(0xFF0C4A6E).copy(alpha = 0.85f))
-            .border(1.dp, Color(0xFF38BDF8).copy(alpha = 0.6f), RoundedCornerShape(10.dp))
-            .combinedClickable(
-              enabled = !isRecordingVideo,
-              onClick = onOpenAddGpsStamp,
-              onLongClick = { showTooltip("Add GPS Stamp to Existing Photos & Videos") },
-            )
-            .padding(horizontal = 8.dp, vertical = 5.dp),
-        ) {
-          Icon(Icons.Default.AddLocationAlt, contentDescription = "Add GPS Stamp", tint = Color(0xFF38BDF8), modifier = Modifier.size(14.dp))
-          Spacer(Modifier.width(4.dp))
-          Text("ADD GPS STAMP", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-        }
-
         Row(
           verticalAlignment = Alignment.CenterVertically,
           horizontalArrangement = Arrangement.Center,
@@ -1705,29 +1692,29 @@ fun CameraScreen(
               onClick = { showProfileDialog = true },
               onLongClick = { showTooltip("One-Tap Project / Site Profiles") },
             )
-            .padding(horizontal = 8.dp, vertical = 5.dp),
+            .padding(horizontal = 10.dp, vertical = 5.dp),
         ) {
           Icon(Icons.Default.Layers, contentDescription = "Site Profile", tint = Color(0xFF34D399), modifier = Modifier.size(14.dp))
-          Spacer(Modifier.width(4.dp))
+          Spacer(Modifier.width(5.dp))
           val activeProfName = settings.projectProfiles.firstOrNull { it.id == settings.activeProfileId }?.name ?: "PROFILE"
-          Text(activeProfName.take(9).uppercase(), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+          Text(activeProfName.take(12).uppercase(), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         }
 
         Row(
           verticalAlignment = Alignment.CenterVertically,
           horizontalArrangement = Arrangement.Center,
           modifier = Modifier
-            .weight(0.95f)
+            .weight(1f)
             .clip(RoundedCornerShape(10.dp))
             .background(Color.White.copy(alpha = 0.14f))
             .combinedClickable(
               onClick = onOpenReports,
               onLongClick = { showTooltip("PDF, Before/After & KML/KMZ Reports") },
             )
-            .padding(horizontal = 8.dp, vertical = 5.dp),
+            .padding(horizontal = 10.dp, vertical = 5.dp),
         ) {
           Icon(Icons.Default.Assessment, contentDescription = "Reports", tint = Color(0xFFFBBF24), modifier = Modifier.size(14.dp))
-          Spacer(Modifier.width(4.dp))
+          Spacer(Modifier.width(5.dp))
           Text("REPORTS", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         }
       }
@@ -1797,7 +1784,7 @@ fun CameraScreen(
         }
       }
 
-      // Main Action Row: Preview | Map Data | Shutter/Record | Folder | Template
+      // Main Action Row: Preview | Map Data | Shutter/Record | Add Stamp | Template
       Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -1954,13 +1941,13 @@ fun CameraScreen(
             modifier = Modifier
               .graphicsLayer { rotationZ = uiRot }
               .combinedClickable(
-                onClick = onOpenSettings,
-                onLongClick = { showTooltip("Active Folder: ${settings.activeFolderName}") },
+                onClick = onOpenAddGpsStamp,
+                onLongClick = { showTooltip("Add GPS Stamp to Existing Photos & Videos") },
               ),
           ) {
-            Icon(Icons.Default.Folder, contentDescription = "Folder", tint = Color.White)
+            Icon(Icons.Default.AddLocationAlt, contentDescription = "Add GPS Stamp", tint = Color(0xFF38BDF8))
             Text(
-              settings.activeFolderName.take(10),
+              "Add Stamp",
               color = Color.White,
               fontSize = 10.sp,
               maxLines = 1,

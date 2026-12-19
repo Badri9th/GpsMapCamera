@@ -1,8 +1,8 @@
 {
-  "versionCode": 4,
-  "versionName": "1.0.2",
+  "versionCode": 5,
+  "versionName": "1.0.3",
   "apkUrl": "https://github.com/Badri9th/GpsMapCamera/releases/latest/download/GpsMapCamera-release.apk",
-  "releaseNotes": "Moved Add GPS Stamp to Main Camera screen with redesigned UI and Media3 support for stamping GPS overlays onto MP4 videos alongside photos.",
+  "releaseNotes": "Replaced the duplicate folder button next to the shutter with Add Stamp, fixed aspect-ratio switching and 1:1 stamp sizing, and curated photo resolutions to common & best hardware tiers (defaulting to max sensor capacity).",
   "mandatory": false,
   "publishedAt": "2026-12-19"
 }

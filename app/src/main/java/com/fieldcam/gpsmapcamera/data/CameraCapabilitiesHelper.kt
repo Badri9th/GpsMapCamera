@@ -61,19 +61,7 @@ object CameraCapabilitiesHelper {
     aspectRatio: CameraAspectRatio,
   ): List<PhotoResolutionOption> {
     val nonAuto = allOptions.filter { it.key != "AUTO" }
-    val autoLabel = when (aspectRatio) {
-      CameraAspectRatio.RATIO_4_3 -> "Auto (Best 4:3)"
-      CameraAspectRatio.RATIO_16_9 -> "Auto (Best 16:9)"
-      CameraAspectRatio.RATIO_1_1 -> "Auto (Best 1:1 Square)"
-    }
-    val autoOpt = PhotoResolutionOption(
-      key = "AUTO",
-      width = 0,
-      height = 0,
-      label = autoLabel,
-      detail = aspectRatio.label,
-    )
-    val matched = when (aspectRatio) {
+    val matchedRaw = when (aspectRatio) {
       CameraAspectRatio.RATIO_16_9 -> nonAuto.filter { it.detail == "16:9" }
       CameraAspectRatio.RATIO_4_3 -> nonAuto.filter { it.detail == "4:3" }
       CameraAspectRatio.RATIO_1_1 -> {
@@ -92,14 +80,59 @@ object CameraCapabilitiesHelper {
               String.format(Locale.US, "%.1f MP", sqMp)
             }
             opt.copy(
-              label = "$mpText (${sq}×${sq} Square)",
+              label = "$mpText (${sq}×${sq})",
               detail = "1:1 Crop",
             )
           }
         }
       }
     }
-    return listOf(autoOpt) + matched.ifEmpty { nonAuto }
+
+    val sorted = matchedRaw.ifEmpty { nonAuto }
+      .sortedByDescending { opt ->
+        if (aspectRatio == CameraAspectRatio.RATIO_1_1) {
+          val sq = minOf(opt.width, opt.height).toLong()
+          sq * sq
+        } else {
+          opt.width.toLong() * opt.height.toLong()
+        }
+      }
+
+    // Curate only common & well-spaced tiers (max 4 options) to avoid cluttered 15+ item lists.
+    val curated = mutableListOf<PhotoResolutionOption>()
+    var lastPixels = Long.MAX_VALUE
+    for (opt in sorted) {
+      val pixels = if (aspectRatio == CameraAspectRatio.RATIO_1_1) {
+        val sq = minOf(opt.width, opt.height).toLong()
+        sq * sq
+      } else {
+        opt.width.toLong() * opt.height.toLong()
+      }
+      if (curated.isEmpty() || pixels <= (lastPixels * 0.68).toLong()) {
+        curated += opt
+        lastPixels = pixels
+        if (curated.size >= 4) break
+      }
+    }
+
+    val bestOpt = curated.firstOrNull()
+    val autoLabel = if (bestOpt != null) {
+      "Best • ${bestOpt.label}"
+    } else {
+      when (aspectRatio) {
+        CameraAspectRatio.RATIO_4_3 -> "Best (4:3 Max)"
+        CameraAspectRatio.RATIO_16_9 -> "Best (16:9 Max)"
+        CameraAspectRatio.RATIO_1_1 -> "Best (1:1 Max)"
+      }
+    }
+    val autoOpt = PhotoResolutionOption(
+      key = "AUTO",
+      width = bestOpt?.width ?: 0,
+      height = bestOpt?.height ?: 0,
+      label = autoLabel,
+      detail = aspectRatio.label,
+    )
+    return listOf(autoOpt) + curated
   }
 
   private fun aspectTag(w: Int, h: Int): String {
