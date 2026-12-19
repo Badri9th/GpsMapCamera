@@ -7,6 +7,7 @@ androidxActivity = "1.13.0"
 androidxComposeBom = "2026.03.01"
 androidxCamera = "1.4.2"
 androidxExif = "1.4.0"
+media3 = "1.5.1"
 androidxNavigation = "2.9.0"
 playServicesLocation = "21.3.0"
 osmdroid = "6.1.20"
@@ -38,6 +39,9 @@ androidx-camera-view = { module = "androidx.camera:camera-view", version.ref = "
 androidx-camera-effects = { module = "androidx.camera:camera-effects", version.ref = "androidxCamera" }
 
 androidx-exifinterface = { module = "androidx.exifinterface:exifinterface", version.ref = "androidxExif" }
+androidx-media3-common = { module = "androidx.media3:media3-common", version.ref = "media3" }
+androidx-media3-effect = { module = "androidx.media3:media3-effect", version.ref = "media3" }
+androidx-media3-transformer = { module = "androidx.media3:media3-transformer", version.ref = "media3" }
 play-services-location = { module = "com.google.android.gms:play-services-location", version.ref = "playServicesLocation" }
 osmdroid-android = { module = "org.osmdroid:osmdroid-android", version.ref = "osmdroid" }
 zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }

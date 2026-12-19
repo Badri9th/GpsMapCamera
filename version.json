@@ -1,8 +1,8 @@
 {
-  "versionCode": 3,
-  "versionName": "1.0.1",
+  "versionCode": 4,
+  "versionName": "1.0.2",
   "apkUrl": "https://github.com/Badri9th/GpsMapCamera/releases/latest/download/GpsMapCamera-release.apk",
-  "releaseNotes": "Redesigned Material 3 Settings screen with tonal cards, segmented controls, and themed dropdown menus across Settings and Camera.",
+  "releaseNotes": "Moved Add GPS Stamp to Main Camera screen with redesigned UI and Media3 support for stamping GPS overlays onto MP4 videos alongside photos.",
   "mandatory": false,
-  "publishedAt": "2026-12-18"
+  "publishedAt": "2026-12-19"
 }

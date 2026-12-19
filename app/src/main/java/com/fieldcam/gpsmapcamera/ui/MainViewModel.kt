@@ -33,6 +33,7 @@ import com.fieldcam.gpsmapcamera.model.WeatherState
 import com.fieldcam.gpsmapcamera.stamp.MiniMapFetcher
 import com.fieldcam.gpsmapcamera.stamp.StampBitmapRenderer
 import com.fieldcam.gpsmapcamera.stamp.TelemetryFormatter
+import com.fieldcam.gpsmapcamera.stamp.VideoStampProcessor
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -391,6 +392,38 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
       _statusBanner.value = "Saved GPS-stamped photo"
     } else {
       _statusBanner.value = "Failed to stamp selected photo"
+    }
+    return saved
+  }
+
+  suspend fun stampGalleryVideo(
+    sourceUri: Uri,
+    stampConfig: StampConfig,
+    resolvedLoc: ResolvedStampLocation,
+    timestampMs: Long,
+    onProgress: (Int) -> Unit = {},
+  ): Uri? {
+    val saved = VideoStampProcessor.stampExistingVideo(
+      context = getApplication(),
+      sourceUri = sourceUri,
+      settings = settings.value,
+      stampConfig = stampConfig,
+      resolvedLoc = resolvedLoc,
+      timestampMs = timestampMs,
+      live = liveLocation.value,
+      weather = weather.value,
+      sensors = sensors.value,
+      onProgress = onProgress,
+    )
+    if (saved != null) {
+      _lastCapturedUri.value = saved
+      _lastThumbnail.value = MediaRepository.loadThumbnailBitmap(getApplication(), saved.toString(), true, 200)
+      settingsRepo.incrementFileSequence()
+      settingsRepo.incrementStampSequence()
+      refreshMedia()
+      _statusBanner.value = "Saved GPS-stamped video"
+    } else {
+      _statusBanner.value = "Failed to stamp selected video"
     }
     return saved
   }

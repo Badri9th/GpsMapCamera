@@ -79,6 +79,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AddLocationAlt
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Assessment
 import androidx.compose.material.icons.filled.Brightness6
@@ -190,6 +191,7 @@ fun CameraScreen(
   onOpenGallery: () -> Unit,
   onOpenReports: () -> Unit,
   onOpenSettings: () -> Unit,
+  onOpenAddGpsStamp: () -> Unit,
 ) {
   val context = LocalContext.current
   val lifecycleOwner = LocalLifecycleOwner.current
@@ -1666,7 +1668,71 @@ fun CameraScreen(
         }
       }
 
-      // Mode Bar: PHOTO | VIDEO | REPORTS | Audio | Switch Camera
+      // Quick Tools Bar: Add GPS Stamp (Photos & Videos) | Profile | Reports
+      Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 3.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.Center,
+          modifier = Modifier
+            .weight(1.25f)
+            .clip(RoundedCornerShape(10.dp))
+            .background(Color(0xFF0C4A6E).copy(alpha = 0.85f))
+            .border(1.dp, Color(0xFF38BDF8).copy(alpha = 0.6f), RoundedCornerShape(10.dp))
+            .combinedClickable(
+              enabled = !isRecordingVideo,
+              onClick = onOpenAddGpsStamp,
+              onLongClick = { showTooltip("Add GPS Stamp to Existing Photos & Videos") },
+            )
+            .padding(horizontal = 8.dp, vertical = 5.dp),
+        ) {
+          Icon(Icons.Default.AddLocationAlt, contentDescription = "Add GPS Stamp", tint = Color(0xFF38BDF8), modifier = Modifier.size(14.dp))
+          Spacer(Modifier.width(4.dp))
+          Text("ADD GPS STAMP", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        }
+
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.Center,
+          modifier = Modifier
+            .weight(1f)
+            .clip(RoundedCornerShape(10.dp))
+            .background(Color.White.copy(alpha = 0.14f))
+            .combinedClickable(
+              onClick = { showProfileDialog = true },
+              onLongClick = { showTooltip("One-Tap Project / Site Profiles") },
+            )
+            .padding(horizontal = 8.dp, vertical = 5.dp),
+        ) {
+          Icon(Icons.Default.Layers, contentDescription = "Site Profile", tint = Color(0xFF34D399), modifier = Modifier.size(14.dp))
+          Spacer(Modifier.width(4.dp))
+          val activeProfName = settings.projectProfiles.firstOrNull { it.id == settings.activeProfileId }?.name ?: "PROFILE"
+          Text(activeProfName.take(9).uppercase(), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        }
+
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.Center,
+          modifier = Modifier
+            .weight(0.95f)
+            .clip(RoundedCornerShape(10.dp))
+            .background(Color.White.copy(alpha = 0.14f))
+            .combinedClickable(
+              onClick = onOpenReports,
+              onLongClick = { showTooltip("PDF, Before/After & KML/KMZ Reports") },
+            )
+            .padding(horizontal = 8.dp, vertical = 5.dp),
+        ) {
+          Icon(Icons.Default.Assessment, contentDescription = "Reports", tint = Color(0xFFFBBF24), modifier = Modifier.size(14.dp))
+          Spacer(Modifier.width(4.dp))
+          Text("REPORTS", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        }
+      }
+
+      // Mode Bar: PHOTO | VIDEO | Audio | Switch Camera
       Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),
         horizontalArrangement = Arrangement.Center,
@@ -1721,40 +1787,7 @@ fun CameraScreen(
             )
           }
         }
-        Spacer(Modifier.width(8.dp))
-        Row(
-          verticalAlignment = Alignment.CenterVertically,
-          modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(Color.White.copy(alpha = 0.14f))
-            .combinedClickable(
-              onClick = { showProfileDialog = true },
-              onLongClick = { showTooltip("One-Tap Project / Site Profiles") },
-            )
-            .padding(horizontal = 8.dp, vertical = 4.dp),
-        ) {
-          Icon(Icons.Default.Layers, contentDescription = "Site Profile", tint = Color(0xFF38BDF8), modifier = Modifier.size(14.dp))
-          Spacer(Modifier.width(4.dp))
-          val activeProfName = settings.projectProfiles.firstOrNull { it.id == settings.activeProfileId }?.name ?: "PROFILE"
-          Text(activeProfName.take(9).uppercase(), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-        }
-        Spacer(Modifier.width(6.dp))
-        Row(
-          verticalAlignment = Alignment.CenterVertically,
-          modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(Color.White.copy(alpha = 0.14f))
-            .combinedClickable(
-              onClick = onOpenReports,
-              onLongClick = { showTooltip("PDF, Before/After & KML/KMZ Reports") },
-            )
-            .padding(horizontal = 10.dp, vertical = 4.dp),
-        ) {
-          Icon(Icons.Default.Assessment, contentDescription = "Reports", tint = Color(0xFFFBBF24), modifier = Modifier.size(14.dp))
-          Spacer(Modifier.width(4.dp))
-          Text("REPORTS", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-        }
-        Spacer(Modifier.width(6.dp))
+        Spacer(Modifier.width(12.dp))
         TooltipIconButton(
           rotationDeg = uiRot,
           onLongClick = { showTooltip("Switch Front / Rear Camera") },

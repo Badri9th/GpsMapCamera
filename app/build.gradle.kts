@@ -97,6 +97,9 @@ dependencies {
   implementation(libs.androidx.camera.effects)
 
   implementation(libs.androidx.exifinterface)
+  implementation(libs.androidx.media3.common)
+  implementation(libs.androidx.media3.effect)
+  implementation(libs.androidx.media3.transformer)
   implementation(libs.play.services.location)
   implementation(libs.osmdroid.android)
   implementation(libs.zxing.core)

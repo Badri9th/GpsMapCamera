@@ -18,6 +18,7 @@ import androidx.navigation.compose.rememberNavController
 import com.fieldcam.gpsmapcamera.model.MediaItem
 import com.fieldcam.gpsmapcamera.model.SavedLocation
 import com.fieldcam.gpsmapcamera.ui.MainViewModel
+import com.fieldcam.gpsmapcamera.ui.screens.AddGpsStampScreen
 import com.fieldcam.gpsmapcamera.ui.screens.AddLocationScreen
 import com.fieldcam.gpsmapcamera.ui.screens.CameraScreen
 import com.fieldcam.gpsmapcamera.ui.screens.GalleryScreen
@@ -60,6 +61,18 @@ class MainActivity : ComponentActivity() {
               onOpenGallery = { navController.navigate("gallery") },
               onOpenReports = { navController.navigate("reports") },
               onOpenSettings = { navController.navigate("settings") },
+              onOpenAddGpsStamp = { navController.navigate("add_gps_stamp") },
+            )
+          }
+          composable("add_gps_stamp") {
+            AddGpsStampScreen(
+              viewModel = viewModel,
+              onBack = { navController.popBackStack() },
+              onOpenGallery = {
+                navController.navigate("gallery") {
+                  popUpTo("camera")
+                }
+              },
             )
           }
           composable("templates") {
